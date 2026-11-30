@@ -1,154 +1,147 @@
-# CDT GDB Debug Adapter
+# CDT GDB Debug Adapter Extension
 
-This is an implementation of the Debug Adapter Protocol for gdb.
-It is loosely based on the Eclipse CDT MI layer.
-We are at least learning from it.
+This is an extension for Visual Studio Code and compatible IDEs that supports debugging using GDB and the MI protocol. It is built by the experts that provide the GDB support in the Eclipse C/C++ IDE (CDT).
 
-The source code can be found in the following repository: https://github.com/eclipse-cdt-cloud/cdt-gdb-adapter
+This extension provides a number of features that integrate into your debug environment. This includes launch types, support for the standard debug views as well as compatibility with the [Eclipse CDT Cloud Memory Inspector](#memory-inspector).
+
+The standalone adapter is also available as the `cdt-gdb-adapter` npm package.
+For build and development instructions see [DEVELOPMENT.md](./DEVELOPMENT.md).
 
 ## Prerequisites
 
-- Install **Node.js®** on your machine and ensure it is on your path.
-    - The currently minimum required version is 22.x (LTS).
-- Install **Yarn** which is used to build and execute scripts in this repository:
-    ```sh
-    > npm install -g yarn
-    ```
-- You need the following tools to run [`node-gyp`](https://github.com/nodejs/node-gyp)
-  as part of the `nativebuild` script. This is optional during development and enables
-  the use of the `openGdbConsole` configuration option on Linux.
-    - Install **Python** version 3.8 or later.
-    - Install a valid C++ toolchain for your host OS.
-    - See the `node-gyp`
-      [installation manual](https://github.com/nodejs/node-gyp?tab=readme-ov-file#installation)
-      for more details.
+External tools are expected to be present on your system depending on the intended use case.
 
-## Building
+- **Local GDB Debug**: A GDB installation is required on your system.
+- **Remote GDB Debug**: A GDB installation is required on your system. In addition to that you must have either access to a running GDB server instance (`attach` use case), or a suitable GDB server variant must be installed to `launch` and connect to your debug target.
 
-Build is pretty simple.
+## Launch Configurations
 
-```sh
-yarn
-```
+This extension contributes two debugger types:
 
-## Running
+- `gdb`: Support for **Local GDB Debug**. Launch or attach to an already running application locally on your host machine using GDB.
+- `gdbtarget`: Support for **Remote GDB Debug**. Launch or attach to an already running remote GDB server using GDB.
 
-The entry point for the adapter is `cdtDebugAdapter` for local debugging
-and `cdtDebugTargetAdapter` for target (remote) debugging.
+Both come as `launch` and `attach` request types, each with a sophisticated set of configuration settings.
 
-### Command line arguments
+These settings are also supported when using the `cdt-gdb-adapter` npm package directly. VS Code variables such as `${workspaceFolder}` and `${command:askProgramPath}` are expanded by VS Code, not by the adapter; when using the adapter directly, provide such values explicitly.
 
-#### `--server=PORT`
+### `gdb` Debugger Type
 
-Start the adapter listening on the given port instead of on stdin/stdout.
+Launch and attach configuration settings that can be used with the `gdb` debugger type for local GDB debug.
 
-#### `--config=INITIALCONFIG`
+| Setting              | `launch` | `attach` |    Type    | Description                                                                                                                                                                                                                                                                                                                      |
+| :------------------- | :------: | :------: | :--------: | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gdb`                |    x     |    x     |  `string`  | Path to GDB. This can be an absolute path or the name of an executable on your PATH environment variable.<br>Default: `gdb`                                                                                                                                                                                                      |
+| `cwd`                |    x     |    x     |  `string`  | Current working directory for launching GDB.<br>Default: Directory of the debugged `program`.                                                                                                                                                                                                                                    |
+| `environment`        |    x     |    x     |  `object`  | Environment variables to use when launching GDB, defined as a key-value pairs. Use `null` value to remove variable.<br>Example:<pre>\"environment\": {<br> \"VARNAME\": \"value\",<br> \"PATH\": \"/new/item:${env:PATH}\",<br> \"REMOVEME\": null<br>}</pre>                                                                    |
+| `program`            |    x     |    x     |  `string`  | Path to the program to be debugged. For `launch` requests, this program is also launched.<br>Default: `${workspaceFolder}/${command:askProgramPath}`, which allows to interactively enter the full program path.                                                                                                                 |
+| `arguments`          |    x     |          |  `string`  | Arguments for the program.                                                                                                                                                                                                                                                                                                       |
+| `processId`          |          |    x     |  `string`  | Process ID to attach to.                                                                                                                                                                                                                                                                                                         |
+| `gdbAsync`           |    x     |    x     | `boolean`  | Use `mi-async` mode for communication with GDB. Always `true` if `gdbNonStop` is `true`.<br>Default: `true`                                                                                                                                                                                                                      |
+| `gdbNonStop`         |    x     |    x     | `boolean`  | Use `non-stop` mode for controlling multiple threads.<br> Default: `false`                                                                                                                                                                                                                                                       |
+| `run`                |    x     |    x     |  `string`  | How much of the program to run/continue after starting the debug session.<br>`all`: Launch: run the program. Attach: let all threads run.<br>`preserve`: Launch: don’t run, allow interaction with GDB before it starts the program (use the Continue command to do so). Attach: keep stopped threads stopped.<br>Default: `all` |
+| `verbose`            |    x     |    x     | `boolean`  | Produce verbose log output.                                                                                                                                                                                                                                                                                                      |
+| `logFile`            |    x     |    x     |  `string`  | Absolute path to the file to log interaction with GDB.                                                                                                                                                                                                                                                                           |
+| `openGdbConsole`     |    x     |    x     | `boolean`  | _(UNIX-only)_ Open a GDB console in your IDE while debugging.                                                                                                                                                                                                                                                                    |
+| `preConnectCommands` |    x     |    x     | `string[]` | List of GDB commands sent before attaching to inferior.                                                                                                                                                                                                                                                                          |
+| `initCommands`       |    x     |    x     | `string[]` | List of GDB commands sent after attaching to inferior before running/continuing.                                                                                                                                                                                                                                                 |
+| `updateThreadInfo`   |    x     |    x     |  `string`  | Controls when thread information is retrieved from GDB. See [`updateThreadInfo`](#updatethreadinfo-setting) setting section for details.<br>Supported values: `missing`, `when-requested`, `never`<br>Default: `missing`                                                                                                         |
 
-Start the adapter using the given configuration as a starting point for the args in `launch` or `attach` request.
+#### `updateThreadInfo` Setting
 
-For example, the default GDB can be set like this:
+The `updateThreadInfo` setting controls when thread information is retrieved from GDB. This setting can be used with both `gdb` and `gdbtarget` debugger types.
 
-```sh
-    node debugTargetAdapter.js --config='{"gdb":"arm-none-eabi-gdb"}'
-```
+Supported values:
 
-The config can be passed on the command line as JSON, or a response file can be used by starting the argument with `@`.
-The rest of the argument will be interpreted as a file name to read.
-For example, to start the adapter defaulting to a process ID to attach to, create a file containing the JSON and reference it like this:
+<ul>
+<li><code>never</code>: Thread info is never retrieved, no thread names will be displayed. Good for slow links or targets that have no thread names or are single-threaded.</li>
+<li><code>missing</code> (default): Thread info is retrieved when target is stopped or when thread names are missing and GDB allows retrieval while running (when using async mode locally or non-stop mode). Good for targets whose thread names/details don't change.</li>
+<li><code>when-requested</code>: Thread info is retrieved every time the client requests it, as far as possible (when stopped or when GDB allows while running). Good when thread names/details do change.</li>
+</ul>
 
-```sh
-    cat >config.json <<END
-    {
-      "processId": 1234
-    }
-    END
-    node debugAdapter.js --config=@config.json
+### `gdbtarget` Debugger Type
 
-```
+Launch and attach configuration settings that can be used with the `gdbtarget` debugger type for remote GDB debug connections.
 
-#### `--config-frozen=FROZENCONFIG`
+| Setting               | `launch` | `attach` |    Type    | Description                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| :-------------------- | :------: | :------: | :--------: | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gdb`                 |    x     |    x     |  `string`  | Path to GDB. This can be an absolute path or the name of an executable on your PATH environment variable.<br>Default: `gdb`                                                                                                                                                                                                                                                                                                                            |
+| `cwd`                 |    x     |    x     |  `string`  | Current working directory for launching GDB.<br>Default: Directory of the debugged `program`.                                                                                                                                                                                                                                                                                                                                                          |
+| `environment`         |    x     |    x     |  `object`  | Environment variables to use when launching GDB, defined as a key-value pairs. Use `null` value to remove variable.<br>Example:<pre>\"environment\": {<br> \"VARNAME\": \"value\",<br> \"PATH\": \"/new/item:${env:PATH}\",<br> \"REMOVEME\": null<br>}</pre>                                                                                                                                                                                          |
+| `program`             |    x     |    x     |  `string`  | Path to the program to be debugged. For `launch` requests, this program is also launched.<br>Default: `${workspaceFolder}/${command:askProgramPath}`, which allows to interactively enter the full program path.<br>**Note**: While `program` is marked as required, the debug adapter launches anyway for remote GDB connections. For example to inspect an embedded target system's memory and other hardware resources without debugging a program. |
+| `gdbAsync`            |    x     |    x     | `boolean`  | Use `mi-async` mode for communication with GDB. Always `true` if `gdbNonStop` is `true`.<br>Default: `true`                                                                                                                                                                                                                                                                                                                                            |
+| `gdbNonStop`          |    x     |    x     | `boolean`  | Use `non-stop` mode for controlling multiple threads.<br> Default: `false`                                                                                                                                                                                                                                                                                                                                                                             |
+| `auxiliaryGdb`        |    x     |    x     | `boolean`  | Creates an auxiliary GDB connection to the target TCP port to allow memory accesses and expression evaluation while the target is running.<br>Default: `false`<br>**Notes**:<br>_ Requires support for multiple connections to the same TCP port in connected GDB server.<br>_ Requires `gdbAsync` mode and cannot be used with `gdbNonStop` mode.                                                                                                     |
+| `run`                 |    x     |    x     |  `string`  | How much of the program to continue after attaching.<br>`all`: Let all threads run.<br>`preserve`: Keep stopped threads stopped.<br>Default: `all`                                                                                                                                                                                                                                                                                                     |
+| `verbose`             |    x     |    x     | `boolean`  | Produce verbose log output.                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `logFile`             |    x     |    x     |  `string`  | Absolute path to the file to log interaction with GDB.                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `openGdbConsole`      |    x     |    x     | `boolean`  | _(UNIX-only)_ Open a GDB console in your IDE while debugging.                                                                                                                                                                                                                                                                                                                                                                                          |
+| `preConnectCommands`  |    x     |    x     | `string[]` | List of GDB commands sent to initialize GDB before attaching to target.                                                                                                                                                                                                                                                                                                                                                                                |
+| `initCommands`        |    x     |    x     | `string[]` | List of GDB commands sent to initialize debug target after attaching to it but before loading image and symbols.                                                                                                                                                                                                                                                                                                                                       |
+| `preRunCommands`      |    x     |    x     | `string[]` | List of GDB commands sent after loading image on target before resuming target.                                                                                                                                                                                                                                                                                                                                                                        |
+| `imageAndSymbols`     |    x     |    x     |  `object`  | Additional settings for loading images to the target and symbols into the debugger. See section "`imageAndSymbols` object" for details.                                                                                                                                                                                                                                                                                                                |
+| `target`              |    x     |    x     |  `object`  | Additional settings to configure the remote GDB target. See section "`target` object" for details.                                                                                                                                                                                                                                                                                                                                                     |
+| `customResetCommands` |    x     |    x     | `string[]` | List of GDB commands to perform a RESET of the connected target, for example through `monitor ...` commands of the connected GDB server.                                                                                                                                                                                                                                                                                                               |
+| `updateThreadInfo`    |    x     |    x     |  `string`  | Controls when thread information is retrieved from GDB. See [`updateThreadInfo`](#updatethreadinfo-setting) setting section for details.<br>Supported values: `missing`, `when-requested`, `never`<br>Default: `missing`                                                                                                                                                                                                                               |
 
-Similar to `--config`, the `--config-frozen` sets the provided configuration fields in the args to the `launch` or `attach` request to the given values, not allowing the user to override them.
-Specifying which type of request is allowed (`launch` or `attach`) can be specified with the `request` field.
-When freezing the type of request, regardless of which type of request the user requested, the frozen request type will be used.
+#### `imageAndSymbols` Object
 
-For example, the adapter can be configured for program to be frozen to a specific value.
-This may be useful for starting adapters in a container and exposing the server port.
+Additional settings for loading images to the target and symbols into the debugger. This object can be used in `launch` and `attach` configurations for the `gdbtarget` debugger type for remote GDB connections.
 
-```sh
-    node debugAdapter.js --server=23221 --config-frozen='{"program":"/path/to/my.elf"}'
-```
+| Setting          | `launch` | `attach` |   Type   | Description                                                                                  |
+| :--------------- | :------: | :------: | :------: | :------------------------------------------------------------------------------------------- |
+| `symbolFileName` |    x     |    x     | `string` | If specified, a symbol file to load at the given (optional) offset. Also see `symbolOffset`. |
+| `symbolOffset`   |    x     |    x     | `string` | If `symbolFileName` is specified, the offset added to symbol addresses when loaded.          |
+| `imageFileName`  |    x     |    x     | `string` | If specified, an image file to load at the given (optional) offset. Also see `imageOffset`.  |
+| `imageOffset`    |    x     |    x     | `string` | If `imageFileName` is specified, the offset used to load the image.                          |
 
-## Testing
+#### `target` Object
 
-Testing of the adapter can be run with `yarn test`. See [Integration Tests readme](https://github.com/eclipse-cdt-cloud/cdt-gdb-adapter/blob/main/src/integration-tests/README.md)
-for more details, including how to setup a Windows machine with msys2 to run the tests.
+Additional settings to configure the remote GDB target. This object can be used in `launch` and `attach` configurations for the `gdbtarget` debugger type for remote GDB connections.
 
-## Testing on GitHub Actions
+| Setting                   | `launch` | `attach` |    Type    | Description                                                                                                                                                                                                                                                                                                    |
+| :------------------------ | :------: | :------: | :--------: | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`                    |    x     |    x     |  `string`  | The kind of target debugging to do. This is passed to `-target-select`.<br>Default: `remote`                                                                                                                                                                                                                   |
+| `parameters`              |    x     |    x     | `string[]` | Target parameters for the type of target. Normally something like `localhost:12345`.<br>Default: `${host}:${port}`.                                                                                                                                                                                            |
+| `host`                    |    x     |    x     |  `string`  | Target host to connect to. Ignored if `parameters` is set.<br>Default: `localhost`                                                                                                                                                                                                                             |
+| `port`                    |    x     |    x     |  `string`  | Target port to connect to. Ignored if `parameters` is set.<br>Default: Value captured by `serverPortRegExp`, otherwise defaults to `2331`                                                                                                                                                                      |
+| `cwd`                     |    x     |          |  `string`  | Specifies the working directory of the server.<br>Default: Working directory of GDB                                                                                                                                                                                                                            |
+| `environment`             |    x     |          |  `object`  | Environment variables to use when launching server, defined as key-value pairs. Defaults to the environment used to launch GDB. Use `null` value to remove variable.<br>Example:<pre>\"environment\": {<br> \"VARNAME\": \"value\",<br> \"PATH\": \"/new/item:${env:PATH}\",<br> \"REMOVEME\": null<br>}</pre> |
+| `server`                  |    x     |          |  `string`  | The executable for the target server to launch (e.g. `gdbserver` or `JLinkGDBServerCLExe`). This can be an absolute path or the name of an executable on your PATH environment variable.<br>Default: `gdbserver`                                                                                               |
+| `serverParameters`        |    x     |          | `string[]` | Command line arguments passed to server.<br>Default: `--once :0 ${args.program}`                                                                                                                                                                                                                               |
+| `serverPortRegExp`        |    x     |          |  `string`  | Regular expression to extract `port` from by examining stdout/stderr of the GDB server. Once the server is launched, `port` will be set to this if unspecified. Defaults to matching a string like `Listening on port 41551` which is what `gdbserver` provides. Ignored if `port` or `parameters` is set.     |
+| `portDetectionTimeout`    |    x     |          |  `number`  | Timeout for port detection based on `serverPortRegExp`. Default value is `10000` (ms).                                                                                                                                                                                                                         |
+| `serverDisconnectTimeout` |    x     |          |  `number`  | Timeout for GDB server disconnect request. Default value is 1000 (ms).                                                                                                                                                                                                                                         |
+| `serverStartupDelay`      |    x     |          |  `number`  | Delay, in milliseconds, after startup but before continuing launch. If `serverPortRegExp` is provided, it is the delay after that regexp is seen.                                                                                                                                                              |
+| `automaticallyKillServer` |    x     |          | `boolean`  | Automatically terminate the launched server when client issues a disconnect.<br>Default: `true`                                                                                                                                                                                                                |
+| `watchServerProcess`      |    x     |          | `boolean`  | Watch server process and handle when it (unexpectedly) exits.<br>Default: `true`                                                                                                                                                                                                                               |
+| `uart`                    |    x     |    x     |  `object`  | Settings related to displaying UART output in the debug console.                                                                                                                                                                                                                                               |
 
-Pull Requests built using GitHub actions.
-In the GitHub actions result you can examine test report and download the `test-logs` artifacts which are the verbose logs of each test that was run.
-See [Integration Tests readme](https://github.com/eclipse-cdt-cloud/cdt-gdb-adapter/blob/main/src/integration-tests/README.md) for more details
+##### `uart` object
 
-## Debugging
+Settings related to displaying UART output in the debug console. This object can be used in the `target` object of `launch` and `attach` configurations for the `gdbtarget` debugger type for remote GDB connections.
 
-To debug the adapter there are multiple options depending on how this module is integrated. For example,
-if being used as a VS Code extension, see https://github.com/eclipse-cdt-cloud/cdt-gdb-vscode#building.
+| Setting             | `launch` | `attach` |   Type   | Description                                                                                                                                                                          |
+| :------------------ | :------: | :------: | :------: | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `serialPort`        |    x     |    x     | `string` | Path to the serial port connected to the UART on the board.                                                                                                                          |
+| `socketPort`        |    x     |    x     | `string` | Target TCP port on the host machine to attach socket to print UART output.<br>Default: `3456`                                                                                        |
+| `baudRate`          |    x     |    x     | `number` | Baud Rate (in bits/s) of the serial port to be opened.<br>Default: `115200`.                                                                                                         |
+| `characterSize`     |    x     |    x     | `number` | The number of bits in each character of data sent across the serial line.<br>Supported values: `5`, `6`, `7`, `8`<br>Default: `8`                                                    |
+| `parity`            |    x     |    x     | `string` | The type of parity check enabled with the transmitted data.<br>Supported values: `none`, `odd`, `even`, `mark`, `space`<br>Default: `none` - no parity bit sent                      |
+| `stopBits`          |    x     |    x     | `number` | The number of stop bits sent to allow the receiver to detect the end of characters and resynchronize with the character stream.<br>Supported values: `1`, `1.5`, `2`<br>Default: `1` |
+| `handshakingMethod` |    x     |    x     | `string` | The handshaking method used for flow control across the serial line.<br>Supported values: `none`, `XON/XOFF`, `RTS/CTS`<br>Default: `none` - no handshaking                          |
+| `eolCharacter`      |    x     |    x     | `string` | The EOL character used to parse the UART output line-by-line.<br>Supported values: `LF`, `CRLF`<br>Default: `LF`                                                                     |
 
-However, if you are writing tests and developing this module independently you can use the launch
-configurations in the launch.json with VS Code. For example, if you open a \*.spec.ts file in VS Code
-you can use the "Mocha Current File & launch Server" configuration to automatically launch the debug
-server in one debugged process and the test in another.
+## Memory Inspector
 
-## Releasing
+The extension works well with the Eclipse CDT Cloud [Memory Inspector](https://github.com/eclipse-cdt-cloud/vscode-memory-inspector) extension which is available from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=eclipse-cdt.memory-inspector) and the [Open VSX Registry](https://open-vsx.org/extension/eclipse-cdt/memory-inspector).
 
-### Prepare a release with a Pull Request
+## Contributions
 
-- Check if security scans require dependency updates in [package.json](./package.json).
-  See [here](https://github.com/eclipse-cdt-cloud/cdt-gdb-adapter/security/code-scanning) (project members only).
-- Update [CHANGELOG.md](./CHANGELOG.md).
-    - Make sure it contains a section with the new version at the top of the file.  
-      If individual commits after the last release already added a new section,
-      then rename this section accordingly.
-    - Review the commit history since the last release and add any user facing changes which
-      haven't been added yet.
-        - Add references to issues/PRs where possible. Use the format of previous releases.  
-          Putting the displayed issue number in backticks is important to avoid that a web
-          frontend automatically adds links. For example if referencing an issue/PR outside
-          this repository which has the same number like an issue in the`cdt-gdb-adapter`repository.
-        - Prefix issues from the sibling project `cdt-gdb-vscode` with their name if a change was
-          made in cdt-gd-adapter to resolve it.
-    - Look out for (internal) API changes that may impact downstream variants as part of the commit history
-      review. Such downstream variants may for example derive from classes like `GDBDebugSessionBase`.
-      Expectation is though that such changes are identified and added already during individual PR reviews.  
-      Sometimes, it can be difficult to spot such changes that can come with refactoring.
-      Consider to retrospectively update sections of previously released versions with API
-      changes to warn late adopters.
-- Update the `version` entry in [package.json](./package.json) to the new version.  
-  If the release only introduces defect fixes without significant feature changes,
-  then bump the third ("patch") version digit.  
-  Bump the second ("minor") version digit when new features have been added.  
-  Update the first ("major") version digit if there are changes that remove features
-  or significantly change existing behavior.
+We welcome any feedback and contributions on [GitHub](https://github.com/eclipse-cdt-cloud/cdt-gdb-adapter).
 
-### Start the publishing
+Please raise [GitHub issues](https://github.com/eclipse-cdt-cloud/cdt-gdb-adapter/issues) to submit feedback, defect reports, and enhancement requests.
 
-After the PR has been reviewed and merged, go to the GitHub [releases page](https://github.com/eclipse-cdt-cloud/cdt-gdb-adapter/releases):
+Check our [contribution guidelines](./CONTRIBUTING.md) for more information on how to contribute changes. And our [developer documentation](./DEVELOPMENT.md) for how to build and develop the extension.
 
-- Click `Draft a new release`.
-- Click the `Select Tag` dropdown and enter the new version in the form `vX.Y.Z`.
-- Click the `Generate release notes` button. This inserts a release name based on the
-  selected tag. And creates a list of commits since the last release as release notes
-  that are shown on GitHub.
-- Select whether the release is a pre-release and/or if it is the latest release to show
-  on the GitHub repository page. Usually, no change of the defaults is required.
-- Click the `Publish release` button. This creates a new release and pushes the defined tag.
-  The tag push triggers a GitHub action which builds, tests and finally uploads release
-  artifacts. It may take a few minutes for this and the release's asset list to complete.
-
-**Note**:
-
-- If CI should fail before the GitHub asset upload, you can try to rerun the failing GitHub action/jobs.
-- If more fixing is needed, you unfortunately may need to again bump the version number and repeat the entire process.
-
-**Important**: Making a CDT GDB Debug Adapter release requires you to be a [committer](https://www.eclipse.org/membership/become-a-member/committer/).
+This open-source project is part of [Eclipse CDT Cloud](https://eclipse.dev/cdt-cloud/).

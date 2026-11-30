@@ -1,4 +1,4 @@
 {
   "typescript.format.insertSpaceAfterFunctionKeywordForAnonymousFunctions": false,
-  "eslint.packageManager": "yarn"
+  "eslint.packageManager": "npm"
 }

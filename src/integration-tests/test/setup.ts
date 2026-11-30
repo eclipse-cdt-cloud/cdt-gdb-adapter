@@ -9,6 +9,6 @@
  *********************************************************************/
 
 import * as chai from 'chai';
-import * as chaiString from 'chai-string';
+import chaiString from 'chai-string';
 
 chai.use(chaiString);

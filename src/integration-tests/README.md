@@ -7,8 +7,8 @@ session. It uses the `gdb` in your `PATH`.
 ## Running the tests
 
 1. Build the test programs: run `make` in the `test-programs` directory
-2. Build the package as usual: run `yarn` in the top-level directory
-3. Run the tests: run `yarn test:integration` in the top-level directory
+2. Install and build: run `npm ci` and `npm run build` in the top-level directory
+3. Run the tests: run `npm run test:integration` in the top-level directory
 
 ## Test coverage
 
@@ -17,11 +17,11 @@ To run test coverage, run the test script with nyc, e.g.:
 
 ```sh
 # run all the tests with nyc
-yarn run nyc yarn test
+npm exec -- nyc npm test
 # or run the main subset
-yarn run nyc yarn test:integration
+npm exec -- nyc npm run test:integration
 # or run any specific subset
-yarn run nyc yarn test:integration-gdb-async-off-remote-target
+npm exec -- nyc npm run test:integration-gdb-async-off-remote-target
 ```
 
 When the test run is complete, see the report in the `coverage` directory.
@@ -45,10 +45,11 @@ docker run -it -v $(pwd):/shared <prefered_docker_image_name>
 # Windows host system
 docker run -it -v "%CD%":/shared -w /shared <prefered_docker_image_name>
 # Inside the container
-yarn
+npm ci
+npm run build
 make clean -C src/integration-tests/test-programs
 make -C src/integration-tests/test-programs
-yarn test &> log.log
+npm test &> log.log
 cp log.log /shared/
 ```
 
@@ -58,7 +59,7 @@ The user should find the file log.log with the tests logs in their top level dir
 
 This error can occur if the compiled test programs have had their path changed, such as when running in a container vs running on the host.
 
-If you have already built the plug-in on your host system, you may need to clean before running yarn again in the container to ensure that the all compiled paths are correct. A full clean can be done with git, for example `git clean -dnx` (change the `n` to `f` to actually do the clean).
+If you have already built the plug-in on your host system, you may need to clean before rebuilding in the container to ensure that all compiled paths are correct. A full clean can be previewed with `git clean -dnx`; review its output carefully before deleting anything.
 
 ## Debugging tips
 

@@ -15,7 +15,7 @@ const jsLanguageOptions = {
 const tsLanguageOptions = {
   parser: tseslint.parser,
   parserOptions: {
-    project: './tsconfig.json',
+    project: ['./tsconfig.json', './extension/tsconfig.json'],
   },
   ecmaVersion: 2015,
   sourceType: 'module',
@@ -33,6 +33,8 @@ export default [
       // don't lint build output (make sure
       // it's set to your correct build folder name)
       'dist/**',
+      'extension/dist/**',
+      'build/**',
     ],
   },
   {

@@ -5,8 +5,8 @@
   "tasks": [
     {
       "label": "Watch",
-      "command": "yarn",
-      "args": ["watch"],
+      "command": "npm",
+      "args": ["run", "watch"],
       "group": {
         "kind": "build",
         "isDefault": true
@@ -16,8 +16,8 @@
     },
     {
       "label": "Tests",
-      "command": "yarn",
-      "args": ["test:integration"]
+      "command": "npm",
+      "args": ["run", "test:integration"]
     }
   ]
 }

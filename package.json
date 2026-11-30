@@ -1,65 +1,1045 @@
 {
-  "name": "cdt-gdb-adapter",
-  "version": "2.0.0",
-  "description": "gdb adapter implementing the debug adapter protocol",
-  "main": "dist/index.js",
-  "browser": "dist/browser/web.js",
-  "types": "dist/index.d.ts",
-  "bin": {
-    "cdtDebugAdapter": "./dist/debugAdapter.js",
-    "cdtDebugTargetAdapter": "./dist/debugTargetAdapter.js"
-  },
-  "scripts": {
-    "install": "node install.js",
-    "nativebuild": "node-gyp rebuild",
-    "prepublish": "yarn build",
-    "build-tsc": "tsc",
-    "build-web": "node build-web.js",
-    "build": "run-s build-tsc build-web",
-    "watch-tsc": "tsc -w",
-    "watch-web": "node build-web.js --watch",
-    "watch": "run-p watch-tsc watch-web",
-    "lint": "eslint . --ext .ts,.tsx",
-    "format": "prettier --write .",
-    "format-check": "prettier --check .",
-    "clean": "git clean -dfx",
-    "test": "yarn test:integration && yarn test:integration-remote-target && yarn test:integration-gdb-async-off && yarn test:integration-gdb-async-off-remote-target && yarn test:integration-gdb-non-stop && yarn test:integration-gdb-non-stop-remote-target && yarn test:integration-hw-breakpoint-on-remote-target",
-    "test-run-in-terminal": "yarn test:pty && yarn test:integration-run-in-terminal && yarn test:integration-remote-target-run-in-terminal",
-    "test:integration": "cross-env JUNIT_REPORT_PATH=test-reports/integration.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 mocha --exit --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts",
-    "test:integration-run-in-terminal": "cross-env JUNIT_REPORT_PATH=test-reports/integration-run-in-terminal.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 mocha --exit --run-in-terminal --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts",
-    "test:integration-remote-target": "cross-env JUNIT_REPORT_PATH=test-reports/integration-remote-target.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 mocha --exit --test-remote --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts",
-    "test:integration-remote-target-run-in-terminal": "cross-env JUNIT_REPORT_PATH=test-reports/integration-remote-target-run-in-terminal.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 mocha --exit --test-remote --run-in-terminal --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts",
-    "test:integration-gdb-async-off": "cross-env JUNIT_REPORT_PATH=test-reports/integration-gdb-async-off.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 mocha --exit --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts --test-gdb-async-off",
-    "test:integration-gdb-async-off-remote-target": "cross-env JUNIT_REPORT_PATH=test-reports/integration-gdb-async-off-remote-target.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 mocha --exit --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts --test-gdb-async-off --test-remote",
-    "test:integration-gdb-non-stop": "cross-env JUNIT_REPORT_PATH=test-reports/integration-gdb-non-stop.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 mocha --exit --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts --test-gdb-non-stop",
-    "test:integration-gdb-non-stop-remote-target": "cross-env JUNIT_REPORT_PATH=test-reports/integration-gdb-non-stop-remote-target.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 mocha --exit --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts --test-gdb-non-stop --test-remote",
-    "test:integration-hw-breakpoint-on-remote-target": "cross-env JUNIT_REPORT_PATH=test-reports/integration-hw-breakpoint-on-remote-target.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 mocha --exit --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts --test-hw-breakpoint-on --test-remote",
-    "test:pty": "cross-env JUNIT_REPORT_PATH=test-reports/native.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 mocha --exit --reporter mocha-jenkins-reporter dist/native/*.spec.js",
-    "test-ci": "run-s --continue-on-error test-ci:integration test-ci:integration-remote-target test-ci:integration-gdb-async-off test-ci:integration-gdb-async-off-remote-target test-ci:integration-gdb-non-stop test-ci:integration-gdb-non-stop-remote-target test-ci:integration-hw-breakpoint-on-remote-target",
-    "test-ci:integration": "cross-env JUNIT_REPORT_PATH=test-reports/integration.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 mocha --exit --forbid-only --skip-make --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts",
-    "test-ci:integration-run-in-terminal": "cross-env JUNIT_REPORT_PATH=test-reports/integration-run-in-terminal.xml JUNIT_REPORT_STACK=1 ENV_TEST_VAR=VALUE1 JUNIT_REPORT_PACKAGES=1 mocha --exit --forbid-only --skip-make --run-in-terminal --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts",
-    "test-ci:integration-remote-target": "cross-env JUNIT_REPORT_PATH=test-reports/integration-remote-target.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 mocha --exit --forbid-only --skip-make --test-remote --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts",
-    "test-ci:integration-remote-target-run-in-terminal": "cross-env JUNIT_REPORT_PATH=test-reports/integration-remote-target-run-in-terminal.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 mocha --exit --forbid-only --skip-make --test-remote --run-in-terminal --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts",
-    "test-ci:integration-gdb-async-off": "cross-env JUNIT_REPORT_PATH=test-reports/integration-gdb-async-off.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 mocha --exit --forbid-only --skip-make --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts --test-gdb-async-off",
-    "test-ci:integration-gdb-async-off-remote-target": "cross-env JUNIT_REPORT_PATH=test-reports/integration-gdb-async-off-remote-target.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 mocha --exit --forbid-only --skip-make --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts --test-gdb-async-off --test-remote",
-    "test-ci:integration-gdb-non-stop": "cross-env JUNIT_REPORT_PATH=test-reports/integration-gdb-non-stop.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 mocha --exit --forbid-only --skip-make --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts --test-gdb-non-stop",
-    "test-ci:integration-gdb-non-stop-remote-target": "cross-env JUNIT_REPORT_PATH=test-reports/integration-gdb-non-stop-remote-target.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 mocha --exit --forbid-only --skip-make --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts --test-gdb-non-stop --test-remote",
-    "test-ci:integration-hw-breakpoint-on-remote-target": "cross-env JUNIT_REPORT_PATH=test-reports/integration-hw-breakpoint-on-remote-target.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 mocha --exit --forbid-only --skip-make --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts --test-hw-breakpoint-on --test-remote",
-    "test-ci:pty": "cross-env JUNIT_REPORT_PATH=test-reports/native.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 mocha --exit --forbid-only --skip-make --reporter mocha-jenkins-reporter dist/native/*.spec.js"
-  },
+  "name": "cdt-gdb-vscode",
+  "version": "4.0.0",
+  "private": true,
+  "displayName": "CDT GDB Debug Adapter Extension",
+  "description": "Extension from Eclipse CDT that integrates local and remote debugging with GDB in VS Code and compatible IDEs",
+  "publisher": "eclipse-cdt",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/eclipse-cdt-cloud/cdt-gdb-adapter.git"
+    "url": "https://github.com/eclipse-cdt-cloud/cdt-gdb-adapter.git"
   },
   "author": "Eclipse CDT",
-  "contributors": [
-    "Rob Moran <github@thegecko.org>"
-  ],
   "license": "EPL-2.0",
+  "icon": "images/cdtcloud.png",
   "bugs": {
     "url": "https://github.com/eclipse-cdt-cloud/cdt-gdb-adapter/issues"
   },
   "homepage": "https://github.com/eclipse-cdt-cloud/cdt-gdb-adapter#readme",
+  "main": "./extension/dist/extension",
+  "engines": {
+    "vscode": "^1.78.0"
+  },
+  "categories": [
+    "Debuggers"
+  ],
+  "keywords": [
+    "debug",
+    "GDB"
+  ],
+  "activationEvents": [
+    "onDebug"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "cdt-gdb-asm",
+        "extensions": [
+          "asm",
+          "s",
+          "S"
+        ]
+      }
+    ],
+    "configuration": {
+      "properties": {
+        "cdt.debug.sourceHighlighting": {
+          "type": "boolean",
+          "default": true,
+          "scope": "window",
+          "description": "Mark active source lines in editor"
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "cdt.debug.customReset",
+        "title": "Reset Target",
+        "icon": {
+          "light": "images/CustomReset_Light.svg",
+          "dark": "images/CustomReset_Dark.svg"
+        }
+      },
+      {
+        "command": "cdt.debug.setOutputRadixToHex",
+        "category": "CDT-GDB",
+        "title": "Set Global Output Radix to Hex",
+        "enablement": "cdt.debug.outputRadix != 'hexadecimal'"
+      },
+      {
+        "command": "cdt.debug.setOutputRadixToDecimal",
+        "category": "CDT-GDB",
+        "title": "Set Global Output Radix to Decimal",
+        "enablement": "cdt.debug.outputRadix != 'decimal'"
+      },
+      {
+        "title": "CDT-GDB: Set Hardware Breakpoint",
+        "command": "cdt.debug.breakpoints.addHardwareBreakpoint"
+      },
+      {
+        "title": "CDT-GDB: Set Software Breakpoint",
+        "command": "cdt.debug.breakpoints.addSoftwareBreakpoint"
+      },
+      {
+        "title": "Mark Active Source Lines",
+        "category": "CDT-GDB",
+        "command": "cdt.debug.enableSourceCodeHighlighting",
+        "enablement": "!cdt.debug.sourceCodeHighlightingEnabled"
+      },
+      {
+        "title": "Unmark Active Source Lines",
+        "category": "CDT-GDB",
+        "command": "cdt.debug.disableSourceCodeHighlighting",
+        "enablement": "cdt.debug.sourceCodeHighlightingEnabled"
+      }
+    ],
+    "breakpoints": [
+      {
+        "language": "cdt-gdb-asm"
+      },
+      {
+        "language": "c"
+      },
+      {
+        "language": "cpp"
+      }
+    ],
+    "debuggers": [
+      {
+        "type": "gdb",
+        "label": "GDB",
+        "languages": [
+          "c",
+          "cpp"
+        ],
+        "program": "./dist/debugAdapter.js",
+        "runtime": "node",
+        "configurationAttributes": {
+          "launch": {
+            "required": [
+              "program"
+            ],
+            "properties": {
+              "gdb": {
+                "type": "string",
+                "description": "Path to gdb",
+                "default": "gdb"
+              },
+              "cwd": {
+                "type": "string",
+                "description": "Working directory (cwd) to use when launching gdb. Defaults to the directory of the 'program'"
+              },
+              "environment": {
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "default": {},
+                "description": "Environment variables to use when launching gdb, defined as a key-value pairs. Use null value to remove variable. For example:\n\"environment\": {\n  \"VARNAME\": \"value\",\n  \"PATH\": \"/new/item:${env:PATH}\",\n  \"REMOVEME\": null\n}",
+                "type": "object"
+              },
+              "program": {
+                "type": "string",
+                "description": "Path to the program to be launched",
+                "default": "${workspaceFolder}/${command:askProgramPath}"
+              },
+              "arguments": {
+                "type": "string",
+                "description": "Arguments for the program"
+              },
+              "gdbAsync": {
+                "type": "boolean",
+                "description": "Use mi-async mode for communication with GDB. (defaults to true, always true when gdbNonStop is true)",
+                "default": true
+              },
+              "gdbNonStop": {
+                "type": "boolean",
+                "description": "Use non-stop mode for controlling multiple threads. (defaults to false)",
+                "default": false
+              },
+              "run": {
+                "type": "string",
+                "enum": [
+                  "all",
+                  "preserve"
+                ],
+                "description": "Whether to run the program. `all`: yes (default and historical). `preserve`: no, allow interaction with GDB before it starts the program (use the Continue command to do so).",
+                "default": "all"
+              },
+              "verbose": {
+                "type": "boolean",
+                "description": "Produce verbose log output",
+                "default": false
+              },
+              "logFile": {
+                "type": "string",
+                "description": "Absolute path to the file to log interaction with gdb"
+              },
+              "openGdbConsole": {
+                "type": "boolean",
+                "description": "(UNIX-only) Open a GDB console in your IDE while debugging"
+              },
+              "preConnectCommands": {
+                "type": "array",
+                "description": "List of GDB commands sent before initCommands.",
+                "items": {
+                  "type": "string"
+                },
+                "default": []
+              },
+              "initCommands": {
+                "type": "array",
+                "description": "List of GDB commands sent before starting inferior.",
+                "items": {
+                  "type": "string"
+                },
+                "default": []
+              },
+              "updateThreadInfo": {
+                "type": "string",
+                "enum": [
+                  "missing",
+                  "when-requested",
+                  "never"
+                ],
+                "description": "Controls when thread information is retrieved from GDB",
+                "default": "missing"
+              }
+            }
+          },
+          "attach": {
+            "required": [
+              "processId"
+            ],
+            "properties": {
+              "gdb": {
+                "type": "string",
+                "description": "Path to gdb",
+                "default": "gdb"
+              },
+              "cwd": {
+                "type": "string",
+                "description": "Working directory (cwd) to use when launching gdb. Defaults to the directory of the 'program'"
+              },
+              "environment": {
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "default": {},
+                "description": "Environment variables to use when launching gdb, defined as a key-value pairs. Use null value to remove variable. For example:\n\"environment\": {\n  \"VARNAME\": \"value\",\n  \"PATH\": \"/new/item:${env:PATH}\",\n  \"REMOVEME\": null\n}",
+                "type": "object"
+              },
+              "program": {
+                "type": "string",
+                "description": "Path to the program to be debugged",
+                "default": "${workspaceFolder}/${command:askProgramPath}"
+              },
+              "processId": {
+                "type": "string",
+                "description": "Process ID to attach to",
+                "default": "${command:askProcessId}"
+              },
+              "gdbAsync": {
+                "type": "boolean",
+                "description": "Use mi-async mode for communication with GDB. (defaults to true, always true when gdbNonStop is true)",
+                "default": true
+              },
+              "gdbNonStop": {
+                "type": "boolean",
+                "description": "Use non-stop mode for controlling multiple threads. (defaults to false)",
+                "default": false
+              },
+              "run": {
+                "type": "string",
+                "enum": [
+                  "all",
+                  "preserve"
+                ],
+                "description": "How much of the program to continue after attaching. `all`: let all threads run (default and historical). `preserve`: keep stopped threads stopped.",
+                "default": "all"
+              },
+              "verbose": {
+                "type": "boolean",
+                "description": "Produce verbose log output",
+                "default": false
+              },
+              "logFile": {
+                "type": "string",
+                "description": "Absolute path to the file to log interaction with gdb"
+              },
+              "openGdbConsole": {
+                "type": "boolean",
+                "description": "(UNIX-only) Open a GDB console in your IDE while debugging"
+              },
+              "preConnectCommands": {
+                "type": "array",
+                "description": "List of GDB commands sent before attaching to inferior.",
+                "items": {
+                  "type": "string"
+                },
+                "default": []
+              },
+              "initCommands": {
+                "type": "array",
+                "description": "List of GDB commands sent after attaching to inferior before continuing.",
+                "items": {
+                  "type": "string"
+                },
+                "default": []
+              },
+              "updateThreadInfo": {
+                "type": "string",
+                "enum": [
+                  "missing",
+                  "when-requested",
+                  "never"
+                ],
+                "description": "Controls when thread information is retrieved from GDB",
+                "default": "missing"
+              }
+            }
+          }
+        },
+        "variables": {
+          "askProgramPath": "cdt.debug.askProgramPath",
+          "askProcessId": "cdt.debug.askProcessId"
+        },
+        "initialConfigurations": [
+          {
+            "type": "gdb",
+            "request": "launch",
+            "name": "gdb launch",
+            "program": "${workspaceFolder}/${command:askProgramPath}"
+          }
+        ],
+        "configurationSnippets": [
+          {
+            "label": "GDB CDT Local debugging",
+            "description": "A new configuration for local debugging using GDB.",
+            "body": {
+              "type": "gdb",
+              "request": "launch",
+              "name": "Name here",
+              "program": "^\"\\${workspaceFolder}/\\${command:askProgramPath}\""
+            }
+          }
+        ]
+      },
+      {
+        "type": "gdbtarget",
+        "label": "GDB Target",
+        "languages": [
+          "c",
+          "cpp"
+        ],
+        "program": "./dist/debugTargetAdapter.js",
+        "runtime": "node",
+        "configurationAttributes": {
+          "launch": {
+            "properties": {
+              "gdb": {
+                "type": "string",
+                "description": "Path to gdb",
+                "default": "gdb"
+              },
+              "cwd": {
+                "type": "string",
+                "description": "Working directory (cwd) to use when launching gdb. Defaults to the directory of the 'program'"
+              },
+              "environment": {
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "default": {},
+                "description": "Environment variables to use when launching gdb, defined as a key-value pairs. Use null value to remove variable. For example:\n\"environment\": {\n  \"VARNAME\": \"value\",\n  \"PATH\": \"/new/item:${env:PATH}\",\n  \"REMOVEME\": null\n}",
+                "type": "object"
+              },
+              "program": {
+                "type": "string",
+                "description": "Path to the program to be launched",
+                "default": "${workspaceFolder}/${command:askProgramPath}"
+              },
+              "gdbAsync": {
+                "type": "boolean",
+                "description": "Use mi-async mode for communication with GDB. (defaults to true, always true when gdbNonStop is true)",
+                "default": true
+              },
+              "gdbNonStop": {
+                "type": "boolean",
+                "description": "Use non-stop mode for controlling multiple threads. (defaults to false)",
+                "default": false
+              },
+              "auxiliaryGdb": {
+                "type": "boolean",
+                "description": "Creates an auxiliary GDB connection to the target TCP port if supported by connected GDB server.\nRequires `gdbAsync` mode and cannot be used with `gdbNonStop` mode.",
+                "default": false
+              },
+              "run": {
+                "type": "string",
+                "enum": [
+                  "all",
+                  "preserve"
+                ],
+                "description": "How much of the program to continue after attaching. `all`: let all threads run (default and historical). `preserve`: keep stopped threads stopped.",
+                "default": "all"
+              },
+              "verbose": {
+                "type": "boolean",
+                "description": "Produce verbose log output",
+                "default": false
+              },
+              "logFile": {
+                "type": "string",
+                "description": "Absolute path to the file to log interaction with gdb"
+              },
+              "openGdbConsole": {
+                "type": "boolean",
+                "description": "(UNIX-only) Open a GDB console in your IDE while debugging"
+              },
+              "preConnectCommands": {
+                "type": "array",
+                "description": "List of GDB commands sent before attaching to target.",
+                "items": {
+                  "type": "string"
+                },
+                "default": []
+              },
+              "initCommands": {
+                "type": "array",
+                "description": "List of GDB commands sent after attaching to target before loading image on target.",
+                "items": {
+                  "type": "string"
+                },
+                "default": []
+              },
+              "customResetCommands": {
+                "type": "array",
+                "description": "List of debugger commands required to execute a reset through connected debugger.",
+                "items": {
+                  "type": "string"
+                },
+                "default": []
+              },
+              "preRunCommands": {
+                "type": "array",
+                "description": "List of GDB commands sent after loading image on target before resuming target.",
+                "items": {
+                  "type": "string"
+                },
+                "default": []
+              },
+              "imageAndSymbols": {
+                "type": "object",
+                "default": {},
+                "properties": {
+                  "symbolFileName": {
+                    "type": "string",
+                    "description": "If specified, a symbol file to load at the given (optional) offset",
+                    "default": ""
+                  },
+                  "symbolOffset": {
+                    "type": "string",
+                    "description": "If symbolFileName is specified, the offset used to load",
+                    "default": ""
+                  },
+                  "imageFileName": {
+                    "type": "string",
+                    "description": "If specified, an image file to load at the given (optional) offset",
+                    "default": ""
+                  },
+                  "imageOffset": {
+                    "type": "string",
+                    "description": "If imageFileName is specified, the offset used to load",
+                    "default": ""
+                  }
+                }
+              },
+              "target": {
+                "type": "object",
+                "default": {},
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "description": "The kind of target debugging to do. This is passed to -target-select (defaults to remote)",
+                    "default": "remote"
+                  },
+                  "parameters": {
+                    "type": "array",
+                    "description": "Target parameters for the type of target. Normally something like localhost:12345. (defaults to `${host}:${port}`)",
+                    "items": {
+                      "type": "string"
+                    },
+                    "default": []
+                  },
+                  "host": {
+                    "type": "string",
+                    "description": "Target host to connect to (defaults to 'localhost', ignored if parameters is set)",
+                    "default": "localhost"
+                  },
+                  "port": {
+                    "type": "string",
+                    "description": "Target port to connect to (defaults to value captured by serverPortRegExp, ignored if parameters is set)",
+                    "default": "2331"
+                  },
+                  "cwd": {
+                    "type": "string",
+                    "description": "Specifies the working directory of server (defaults to the working directory of gdb)",
+                    "default": ""
+                  },
+                  "environment": {
+                    "additionalProperties": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "default": {},
+                    "description": "Environment variables to use when launching server (defaults to the environment used to launch gdb), defined as a key-value pairs. Use null value to remove variable. For example:\n\"environment\": {\n  \"VARNAME\": \"value\",\n  \"PATH\": \"/new/item:${env:PATH}\",\n  \"REMOVEME\": null\n}",
+                    "type": "object"
+                  },
+                  "server": {
+                    "type": "string",
+                    "description": "The executable for the target server to launch (e.g. gdbserver or JLinkGDBServerCLExe) (defaults to gdbserver)",
+                    "default": "gdbserver"
+                  },
+                  "serverParameters": {
+                    "type": "array",
+                    "description": "Command line arguments passed to server (defaults to --once :0 ${args.program}).",
+                    "items": {
+                      "type": "string"
+                    },
+                    "default": []
+                  },
+                  "serverPortRegExp": {
+                    "type": "string",
+                    "description": "Regular expression to extract port from by examining stdout/err of server. Once server is launched, port will be set to this if port is not set. Defaults to matching a string like 'Listening on port 41551' which is what gdbserver provides. Ignored if port or parameters is set",
+                    "default": ""
+                  },
+                  "portDetectionTimeout": {
+                    "type": "number",
+                    "description": "Timeout for port detection based on serverPortRegExp. Default value is 10000 (ms).",
+                    "default": 10000
+                  },
+                  "serverStartupDelay": {
+                    "type": "number",
+                    "description": "Delay after startup before continuing launch, in milliseconds. If serverPortRegExp is provided, it is the delay after that regexp is seen.",
+                    "default": "0"
+                  },
+                  "automaticallyKillServer": {
+                    "type": "boolean",
+                    "description": "Automatically kill the launched server when client issues a disconnect (default: true)"
+                  },
+                  "serverDisconnectTimeout": {
+                    "type": "number",
+                    "description": "Timeout for GDB server disconnect request. Default value is 1000 (ms).",
+                    "default": 1000
+                  },
+                  "watchServerProcess": {
+                    "type": "boolean",
+                    "description": "Watch server process and handle when it (unexpectedly) exits (default: true)",
+                    "default": true
+                  },
+                  "uart": {
+                    "type": "object",
+                    "description": "Settings related to displaying UART output in the debug console",
+                    "properties": {
+                      "serialPort": {
+                        "type": "string",
+                        "description": "Path to the serial port connected to the UART on the board."
+                      },
+                      "socketPort": {
+                        "type": "string",
+                        "description": "Target TCP port on the host machine to attach socket to print UART output (defaults to 3456)",
+                        "default": "3456"
+                      },
+                      "baudRate": {
+                        "type": "number",
+                        "description": "Baud Rate (in bits/s) of the serial port to be opened (defaults to 115200).",
+                        "default": 115200
+                      },
+                      "characterSize": {
+                        "type": "number",
+                        "enum": [
+                          5,
+                          6,
+                          7,
+                          8
+                        ],
+                        "description": "The number of bits in each character of data sent across the serial line (defaults to 8).",
+                        "default": 8
+                      },
+                      "parity": {
+                        "type": "string",
+                        "enum": [
+                          "none",
+                          "odd",
+                          "even",
+                          "mark",
+                          "space"
+                        ],
+                        "description": "The type of parity check enabled with the transmitted data (defaults to \"none\" - no parity bit sent)",
+                        "default": "none"
+                      },
+                      "stopBits": {
+                        "type": "number",
+                        "enum": [
+                          1,
+                          1.5,
+                          2
+                        ],
+                        "description": "The number of stop bits sent to allow the receiver to detect the end of characters and resynchronize with the character stream (defaults to 1).",
+                        "default": 1
+                      },
+                      "handshakingMethod": {
+                        "type": "string",
+                        "enum": [
+                          "none",
+                          "XON/XOFF",
+                          "RTS/CTS"
+                        ],
+                        "description": "The handshaking method used for flow control across the serial line (defaults to \"none\" - no handshaking)",
+                        "default": "none"
+                      },
+                      "eolCharacter": {
+                        "type": "string",
+                        "enum": [
+                          "LF",
+                          "CRLF"
+                        ],
+                        "description": "The EOL character used to parse the UART output line-by-line (defaults to \"LF\").",
+                        "default": "LF"
+                      }
+                    }
+                  }
+                }
+              },
+              "updateThreadInfo": {
+                "type": "string",
+                "enum": [
+                  "missing",
+                  "when-requested",
+                  "never"
+                ],
+                "description": "Controls when thread information is retrieved from GDB",
+                "default": "missing"
+              }
+            }
+          },
+          "attach": {
+            "properties": {
+              "gdb": {
+                "type": "string",
+                "description": "Path to gdb",
+                "default": "gdb"
+              },
+              "cwd": {
+                "type": "string",
+                "description": "Working directory (cwd) to use when launching gdb. Defaults to the directory of the 'program'"
+              },
+              "environment": {
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "default": {},
+                "description": "Environment variables to use when launching gdb, defined as a key-value pairs. Use null value to remove variable. For example:\n\"environment\": {\n  \"VARNAME\": \"value\",\n  \"PATH\": \"/new/item:${env:PATH}\",\n  \"REMOVEME\": null\n}",
+                "type": "object"
+              },
+              "program": {
+                "type": "string",
+                "description": "Path to the program to be debugged",
+                "default": "${workspaceFolder}/${command:askProgramPath}"
+              },
+              "gdbAsync": {
+                "type": "boolean",
+                "description": "Use mi-async mode for communication with GDB. (defaults to true, always true when gdbNonStop is true)",
+                "default": true
+              },
+              "gdbNonStop": {
+                "type": "boolean",
+                "description": "Use non-stop mode for controlling multiple threads. (defaults to false)",
+                "default": false
+              },
+              "auxiliaryGdb": {
+                "type": "boolean",
+                "description": "Creates an auxiliary GDB connection to the target TCP port if supported by connected GDB server.\nRequires `gdbAsync` mode and cannot be used with `gdbNonStop` mode.",
+                "default": false
+              },
+              "run": {
+                "type": "string",
+                "enum": [
+                  "all",
+                  "preserve"
+                ],
+                "description": "How much of the program to continue after attaching. `all`: let all threads run (default and historical). `preserve`: keep stopped threads stopped.",
+                "default": "all"
+              },
+              "verbose": {
+                "type": "boolean",
+                "description": "Produce verbose log output",
+                "default": false
+              },
+              "logFile": {
+                "type": "string",
+                "description": "Absolute path to the file to log interaction with gdb"
+              },
+              "openGdbConsole": {
+                "type": "boolean",
+                "description": "(UNIX-only) Open a GDB console in your IDE while debugging"
+              },
+              "preConnectCommands": {
+                "type": "array",
+                "description": "List of GDB commands sent before attaching to target.",
+                "items": {
+                  "type": "string"
+                },
+                "default": []
+              },
+              "initCommands": {
+                "type": "array",
+                "description": "List of GDB commands sent after attaching to target before loading image on target.",
+                "items": {
+                  "type": "string"
+                },
+                "default": []
+              },
+              "customResetCommands": {
+                "type": "array",
+                "description": "List of debugger commands required to execute a reset through connected debugger.",
+                "items": {
+                  "type": "string"
+                },
+                "default": []
+              },
+              "preRunCommands": {
+                "type": "array",
+                "description": "List of GDB commands sent after loading image on target before resuming target.",
+                "items": {
+                  "type": "string"
+                },
+                "default": []
+              },
+              "imageAndSymbols": {
+                "type": "object",
+                "default": {},
+                "properties": {
+                  "symbolFileName": {
+                    "type": "string",
+                    "description": "If specified, a symbol file to load at the given (optional) offset",
+                    "default": ""
+                  },
+                  "symbolOffset": {
+                    "type": "string",
+                    "description": "If symbolFileName is specified, the offset used to load",
+                    "default": ""
+                  },
+                  "imageFileName": {
+                    "type": "string",
+                    "description": "If specified, an image file to load at the given (optional) offset",
+                    "default": ""
+                  },
+                  "imageOffset": {
+                    "type": "string",
+                    "description": "If imageFileName is specified, the offset used to load",
+                    "default": ""
+                  }
+                }
+              },
+              "target": {
+                "type": "object",
+                "default": {},
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "description": "The kind of target debugging to do. This is passed to -target-select (defaults to remote)",
+                    "default": "remote"
+                  },
+                  "parameters": {
+                    "type": "array",
+                    "description": "Target parameters for the type of target. Normally something like localhost:12345. (defaults to `${host}:${port}`)",
+                    "items": {
+                      "type": "string"
+                    },
+                    "default": []
+                  },
+                  "host": {
+                    "type": "string",
+                    "description": "Target host to connect to (defaults to 'localhost', ignored if parameters is set)",
+                    "default": "localhost"
+                  },
+                  "port": {
+                    "type": "string",
+                    "description": "Target port to connect to (defaults to value captured by serverPortRegExp, ignored if parameters is set)",
+                    "default": "2331"
+                  },
+                  "uart": {
+                    "type": "object",
+                    "description": "Settings related to displaying UART output in the debug console",
+                    "properties": {
+                      "serialPort": {
+                        "type": "string",
+                        "description": "Path to the serial port connected to the UART on the board."
+                      },
+                      "socketPort": {
+                        "type": "string",
+                        "description": "Target TCP port on the host machine to attach socket to print UART output (defaults to 3456)",
+                        "default": "3456"
+                      },
+                      "baudRate": {
+                        "type": "number",
+                        "description": "Baud Rate (in bits/s) of the serial port to be opened (defaults to 115200).",
+                        "default": 115200
+                      },
+                      "characterSize": {
+                        "type": "number",
+                        "enum": [
+                          5,
+                          6,
+                          7,
+                          8
+                        ],
+                        "description": "The number of bits in each character of data sent across the serial line (defaults to 8).",
+                        "default": 8
+                      },
+                      "parity": {
+                        "type": "string",
+                        "enum": [
+                          "none",
+                          "odd",
+                          "even",
+                          "mark",
+                          "space"
+                        ],
+                        "description": "The type of parity check enabled with the transmitted data (defaults to \"none\" - no parity bit sent)",
+                        "default": "none"
+                      },
+                      "stopBits": {
+                        "type": "number",
+                        "enum": [
+                          1,
+                          1.5,
+                          2
+                        ],
+                        "description": "The number of stop bits sent to allow the receiver to detect the end of characters and resynchronize with the character stream (defaults to 1).",
+                        "default": 1
+                      },
+                      "handshakingMethod": {
+                        "type": "string",
+                        "enum": [
+                          "none",
+                          "XON/XOFF",
+                          "RTS/CTS"
+                        ],
+                        "description": "The handshaking method used for flow control across the serial line (defaults to \"none\" - no handshaking)",
+                        "default": "none"
+                      },
+                      "eolCharacter": {
+                        "type": "string",
+                        "enum": [
+                          "LF",
+                          "CRLF"
+                        ],
+                        "description": "The EOL character used to parse the UART output line-by-line (defaults to \"LF\").",
+                        "default": "LF"
+                      }
+                    }
+                  }
+                }
+              },
+              "updateThreadInfo": {
+                "type": "string",
+                "enum": [
+                  "missing",
+                  "when-requested",
+                  "never"
+                ],
+                "description": "Controls when thread information is retrieved from GDB",
+                "default": "missing"
+              }
+            }
+          }
+        },
+        "variables": {
+          "askProgramPath": "cdt.debug.askProgramPath"
+        },
+        "initialConfigurations": [
+          {
+            "type": "gdbtarget",
+            "request": "attach",
+            "name": "gdb remote attach",
+            "program": "${workspaceFolder}/${command:askProgramPath}"
+          }
+        ],
+        "configurationSnippets": [
+          {
+            "label": "GDB CDT Remote debugging - automatic launching of gdbserver",
+            "description": "A new configuration for remote debugging using GDB with launching of gdbserver.",
+            "body": {
+              "type": "gdbtarget",
+              "request": "launch",
+              "name": "Name here",
+              "program": "^\"\\${workspaceFolder}/\\${command:askProgramPath}\""
+            }
+          },
+          {
+            "label": "GDB CDT Remote debugging",
+            "description": "A new configuration for remote debugging using GDB.",
+            "body": {
+              "type": "gdbtarget",
+              "request": "attach",
+              "name": "Name here",
+              "program": "^\"\\${workspaceFolder}/\\${command:askProgramPath}\""
+            }
+          }
+        ]
+      }
+    ],
+    "menus": {
+      "debug/toolBar": [
+        {
+          "command": "cdt.debug.customReset",
+          "group": "custom",
+          "when": "cdt.debug.hasCustomReset && debugType == gdbtarget"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "cdt.debug.setOutputRadixToHex",
+          "when": "inDebugMode && (debugType == gdb || debugType == gdbtarget)"
+        },
+        {
+          "command": "cdt.debug.setOutputRadixToDecimal",
+          "when": "inDebugMode && (debugType == gdb || debugType == gdbtarget)"
+        },
+        {
+          "command": "cdt.debug.enableSourceCodeHighlighting",
+          "when": "inDebugMode && (debugType == gdb || debugType == gdbtarget)"
+        },
+        {
+          "command": "cdt.debug.disableSourceCodeHighlighting",
+          "when": "inDebugMode && (debugType == gdb || debugType == gdbtarget)"
+        }
+      ],
+      "debug/watch/context": [
+        {
+          "command": "cdt.debug.setOutputRadixToHex",
+          "when": "inDebugMode && cdt.debug.outputRadix != 'hexadecimal' && (debugType == gdb || debugType == gdbtarget)",
+          "group": "z_commands"
+        },
+        {
+          "command": "cdt.debug.setOutputRadixToDecimal",
+          "when": "inDebugMode && cdt.debug.outputRadix != 'decimal' && (debugType == gdb || debugType == gdbtarget)",
+          "group": "z_commands"
+        }
+      ],
+      "debug/variables/context": [
+        {
+          "command": "cdt.debug.setOutputRadixToHex",
+          "when": "inDebugMode && cdt.debug.outputRadix != 'hexadecimal' && (debugType == gdb || debugType == gdbtarget)",
+          "group": "z_commands"
+        },
+        {
+          "command": "cdt.debug.setOutputRadixToDecimal",
+          "when": "inDebugMode && cdt.debug.outputRadix != 'decimal' && (debugType == gdb || debugType == gdbtarget)",
+          "group": "z_commands"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "cdt.debug.setOutputRadixToHex",
+          "when": "inDebugMode && cdt.debug.outputRadix != 'hexadecimal' && (debugType == gdb || debugType == gdbtarget)",
+          "group": "z_commands@2"
+        },
+        {
+          "command": "cdt.debug.setOutputRadixToDecimal",
+          "when": "inDebugMode && cdt.debug.outputRadix != 'decimal' && (debugType == gdb || debugType == gdbtarget)",
+          "group": "z_commands@2"
+        },
+        {
+          "command": "cdt.debug.breakpoints.addHardwareBreakpoint",
+          "when": "false"
+        },
+        {
+          "command": "cdt.debug.breakpoints.addSoftwareBreakpoint",
+          "when": "false"
+        },
+        {
+          "command": "cdt.debug.enableSourceCodeHighlighting",
+          "when": "inDebugMode && cdt.debug.sourceCodeHighlightingEnabled == false && (debugType == gdb || debugType == gdbtarget)",
+          "group": "z_commands@1"
+        },
+        {
+          "command": "cdt.debug.disableSourceCodeHighlighting",
+          "when": "inDebugMode && cdt.debug.sourceCodeHighlightingEnabled == true && (debugType == gdb || debugType == gdbtarget)",
+          "group": "z_commands@1"
+        }
+      ],
+      "editor/lineNumber/context": [
+        {
+          "command": "cdt.debug.breakpoints.addHardwareBreakpoint",
+          "group": "navigation"
+        },
+        {
+          "command": "cdt.debug.breakpoints.addSoftwareBreakpoint",
+          "group": "navigation"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "install": "node install.js",
+    "nativebuild": "node-gyp rebuild",
+    "build-tsc": "tsc",
+    "build-web": "node build-web.js",
+    "build": "run-s build-tsc build-web build-extension",
+    "watch-tsc": "tsc -w",
+    "watch-web": "node build-web.js --watch",
+    "watch": "run-p watch-tsc watch-web watch-extension",
+    "lint": "eslint . --ext .ts,.tsx",
+    "format": "prettier --write .",
+    "format-check": "prettier --check .",
+    "clean": "git clean -f -x ./node_modules ./dist ./extension/dist ./build",
+    "test": "npm run test:integration && npm run test:integration-remote-target && npm run test:integration-gdb-async-off && npm run test:integration-gdb-async-off-remote-target && npm run test:integration-gdb-non-stop && npm run test:integration-gdb-non-stop-remote-target && npm run test:integration-hw-breakpoint-on-remote-target",
+    "test-run-in-terminal": "npm run test:pty && npm run test:integration-run-in-terminal && npm run test:integration-remote-target-run-in-terminal",
+    "test:integration": "cross-env JUNIT_REPORT_PATH=test-reports/integration.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 node --no-experimental-strip-types ./node_modules/mocha/bin/mocha.js --exit --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts",
+    "test:integration-run-in-terminal": "cross-env JUNIT_REPORT_PATH=test-reports/integration-run-in-terminal.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 node --no-experimental-strip-types ./node_modules/mocha/bin/mocha.js --exit --run-in-terminal --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts",
+    "test:integration-remote-target": "cross-env JUNIT_REPORT_PATH=test-reports/integration-remote-target.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 node --no-experimental-strip-types ./node_modules/mocha/bin/mocha.js --exit --test-remote --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts",
+    "test:integration-remote-target-run-in-terminal": "cross-env JUNIT_REPORT_PATH=test-reports/integration-remote-target-run-in-terminal.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 node --no-experimental-strip-types ./node_modules/mocha/bin/mocha.js --exit --test-remote --run-in-terminal --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts",
+    "test:integration-gdb-async-off": "cross-env JUNIT_REPORT_PATH=test-reports/integration-gdb-async-off.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 node --no-experimental-strip-types ./node_modules/mocha/bin/mocha.js --exit --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts --test-gdb-async-off",
+    "test:integration-gdb-async-off-remote-target": "cross-env JUNIT_REPORT_PATH=test-reports/integration-gdb-async-off-remote-target.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 node --no-experimental-strip-types ./node_modules/mocha/bin/mocha.js --exit --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts --test-gdb-async-off --test-remote",
+    "test:integration-gdb-non-stop": "cross-env JUNIT_REPORT_PATH=test-reports/integration-gdb-non-stop.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 node --no-experimental-strip-types ./node_modules/mocha/bin/mocha.js --exit --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts --test-gdb-non-stop",
+    "test:integration-gdb-non-stop-remote-target": "cross-env JUNIT_REPORT_PATH=test-reports/integration-gdb-non-stop-remote-target.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 node --no-experimental-strip-types ./node_modules/mocha/bin/mocha.js --exit --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts --test-gdb-non-stop --test-remote",
+    "test:integration-hw-breakpoint-on-remote-target": "cross-env JUNIT_REPORT_PATH=test-reports/integration-hw-breakpoint-on-remote-target.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 node --no-experimental-strip-types ./node_modules/mocha/bin/mocha.js --exit --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts --test-hw-breakpoint-on --test-remote",
+    "test:pty": "cross-env JUNIT_REPORT_PATH=test-reports/native.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 node --no-experimental-strip-types ./node_modules/mocha/bin/mocha.js --exit --reporter mocha-jenkins-reporter dist/native/*.spec.js",
+    "test-ci": "run-s --continue-on-error test-ci:integration test-ci:integration-remote-target test-ci:integration-gdb-async-off test-ci:integration-gdb-async-off-remote-target test-ci:integration-gdb-non-stop test-ci:integration-gdb-non-stop-remote-target test-ci:integration-hw-breakpoint-on-remote-target",
+    "test-ci:integration": "cross-env JUNIT_REPORT_PATH=test-reports/integration.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 node --no-experimental-strip-types ./node_modules/mocha/bin/mocha.js --exit --forbid-only --skip-make --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts",
+    "test-ci:integration-run-in-terminal": "cross-env JUNIT_REPORT_PATH=test-reports/integration-run-in-terminal.xml JUNIT_REPORT_STACK=1 ENV_TEST_VAR=VALUE1 JUNIT_REPORT_PACKAGES=1 node --no-experimental-strip-types ./node_modules/mocha/bin/mocha.js --exit --forbid-only --skip-make --run-in-terminal --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts",
+    "test-ci:integration-remote-target": "cross-env JUNIT_REPORT_PATH=test-reports/integration-remote-target.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 node --no-experimental-strip-types ./node_modules/mocha/bin/mocha.js --exit --forbid-only --skip-make --test-remote --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts",
+    "test-ci:integration-remote-target-run-in-terminal": "cross-env JUNIT_REPORT_PATH=test-reports/integration-remote-target-run-in-terminal.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 node --no-experimental-strip-types ./node_modules/mocha/bin/mocha.js --exit --forbid-only --skip-make --test-remote --run-in-terminal --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts",
+    "test-ci:integration-gdb-async-off": "cross-env JUNIT_REPORT_PATH=test-reports/integration-gdb-async-off.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 node --no-experimental-strip-types ./node_modules/mocha/bin/mocha.js --exit --forbid-only --skip-make --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts --test-gdb-async-off",
+    "test-ci:integration-gdb-async-off-remote-target": "cross-env JUNIT_REPORT_PATH=test-reports/integration-gdb-async-off-remote-target.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 node --no-experimental-strip-types ./node_modules/mocha/bin/mocha.js --exit --forbid-only --skip-make --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts --test-gdb-async-off --test-remote",
+    "test-ci:integration-gdb-non-stop": "cross-env JUNIT_REPORT_PATH=test-reports/integration-gdb-non-stop.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 node --no-experimental-strip-types ./node_modules/mocha/bin/mocha.js --exit --forbid-only --skip-make --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts --test-gdb-non-stop",
+    "test-ci:integration-gdb-non-stop-remote-target": "cross-env JUNIT_REPORT_PATH=test-reports/integration-gdb-non-stop-remote-target.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 node --no-experimental-strip-types ./node_modules/mocha/bin/mocha.js --exit --forbid-only --skip-make --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts --test-gdb-non-stop --test-remote",
+    "test-ci:integration-hw-breakpoint-on-remote-target": "cross-env JUNIT_REPORT_PATH=test-reports/integration-hw-breakpoint-on-remote-target.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 ENV_TEST_VAR=VALUE1 node --no-experimental-strip-types ./node_modules/mocha/bin/mocha.js --exit --forbid-only --skip-make --reporter mocha-jenkins-reporter -r ts-node/register src/integration-tests/*.spec.ts --test-hw-breakpoint-on --test-remote",
+    "test-ci:pty": "cross-env JUNIT_REPORT_PATH=test-reports/native.xml JUNIT_REPORT_STACK=1 JUNIT_REPORT_PACKAGES=1 node --no-experimental-strip-types ./node_modules/mocha/bin/mocha.js --exit --forbid-only --skip-make --reporter mocha-jenkins-reporter dist/native/*.spec.js",
+    "build-extension": "tsc -p extension/tsconfig.json",
+    "watch-extension": "tsc -p extension/tsconfig.json -w",
+    "vscode:prepublish": "npm run build",
+    "vsce:package": "vsce package --no-yarn",
+    "pack:adapter": "node scripts/pack-adapter.js",
+    "check:packages": "node scripts/check-packages.js",
+    "test:packages": "node --test scripts/check-packages.test.js"
+  },
   "dependencies": {
     "@vscode/debugadapter": "1.68.0",
     "@vscode/debugprotocol": "1.68.0",
@@ -73,29 +1053,33 @@
     "@types/chai": "5.2.3",
     "@types/chai-string": "1.4.5",
     "@types/mocha": "10.0.10",
-    "@types/node": "20.19.1",
+    "@types/node": "20.19.4",
     "@types/serialport": "10.2.0",
     "@types/sinon": "22.0.0",
     "@types/tmp": "0.2.6",
+    "@types/vscode": "^1.78.0",
     "@typescript-eslint/eslint-plugin": "8.63.0",
     "@typescript-eslint/parser": "8.63.0",
     "@vscode/debugadapter-testsupport": "1.68.0",
+    "@vscode/vsce": "3.9.2",
     "browserify": "17.0.1",
     "chai": "6.2.2",
-    "chai-string": "1.6.0",
+    "chai-string": "2.0.0",
     "cross-env": "10.1.0",
     "esbuild": "0.28.1",
     "esbuild-node-externals": "1.23.1",
     "eslint": "10.6.0",
-    "eslint-plugin-chai-friendly": "1.2.1",
     "eslint-config-prettier": "10.1.5",
+    "eslint-plugin-chai-friendly": "1.2.1",
+    "event-stream": "4.0.1",
     "globals": "17.7.0",
-    "mocha": "11.7.6",
+    "mocha": "10.8.2",
     "mocha-jenkins-reporter": "0.4.8",
     "node-gyp": "12.4.0",
     "npm-run-all": "4.1.5",
     "nyc": "18.0.0",
     "os-browserify": "0.3.0",
+    "ovsx": "1.4.0",
     "path-browserify": "1.0.1",
     "prettier": "3.9.5",
     "sinon": "22.0.0",
@@ -104,25 +1088,5 @@
     "ts-node": "10.9.2",
     "typescript": "5.8.3",
     "typescript-eslint": "8.63.0"
-  },
-  "files": [
-    "NOTICE",
-    "LICENSE",
-    "README.md",
-    "CONTRIBUTING.md",
-    "dist/**/*.js",
-    "dist/**/*.js.map",
-    "dist/**/*.d.ts",
-    "src/**/*.cc",
-    "src/**/*.h",
-    "src/*.ts",
-    "src/mi/*.ts",
-    "src/native/*.ts",
-    "install.js",
-    "binding.gyp"
-  ],
-  "publishConfig": {
-    "access": "public",
-    "registry": "https://registry.npmjs.org"
   }
 }
