@@ -93,10 +93,11 @@ export interface MIBreakpointInsertOptions {
 }
 
 export interface MIBreakpointLocation {
-    locationType?: 'source' | 'function';
+    locationType?: 'source' | 'function' | 'instruction';
     source?: string;
     line?: string;
     fn?: string;
+    address?: string;
 }
 
 function cleanupBreakpointResponse(
