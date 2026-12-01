@@ -1,5 +1,11 @@
 # Change Log
 
+## 2.1.0
+
+- Implements [`#590`](https://github.com/eclipse-cdt-cloud/cdt-gdb-adapter/pull/590): Update the `setInstructionBreakpointsRequest()` method to:
+    - Allow customizing `getBreakpointOptions()` when sending instruction breakpoint insertion requests.
+    - Keep the breakpoint responses aligned with the order of the requested breakpoints.
+
 ## 2.0.0
 
 - Implements [`#571`](https://github.com/eclipse-cdt-cloud/cdt-gdb-adapter/pull/571): Remove custom request `cdt-gdb-adapter/Memory` this was only used by the [now removed](https://github.com/eclipse-cdt-cloud/cdt-gdb-vscode/pull/255) memory browser. The [Memory inspector](https://github.com/eclipse-cdt-cloud/vscode-memory-inspector) uses the standard memory operations.
