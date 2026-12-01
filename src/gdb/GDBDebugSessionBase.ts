@@ -76,8 +76,24 @@ const enum ConfiguringState {
 
 // Allow a single number for ignore count or the form '> [number]'
 const ignoreCountRegex = /\s|>/g;
-const arrayRegex = /.*\[[\d]+\].*/;
+const arrayRegex = /\[\s*\d+\s*\](?:\s*\[\s*\d+\s*\])*\s*$/;
 const arrayChildRegex = /[\d]+/;
+
+function isPointerType(type: string): boolean {
+    let templateDepth = 0;
+    for (const character of type) {
+        if (character === '<') {
+            templateDepth++;
+        } else if (character === '>' && templateDepth > 0) {
+            templateDepth--;
+        } else if (character === '*' && templateDepth === 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+const integerRegex = /^-?\d+$/;
 const numberRegex = /^-?\d+(?:\.\d*)?$/; // match only numbers (integers and floats)
 const cNumberTypeRegex = /\b(?:char|short|int|long|float|double)$/; // match C number types
 const cBoolRegex = /\bbool$/; // match boolean
@@ -2794,8 +2810,12 @@ export abstract class GDBDebugSessionBase extends LoggingDebugSession {
             }
             if (varobj) {
                 const frameHandle = args.frameId ?? -1;
+                const isArray = arrayRegex.test(varobj.type);
+                const isPointer = isPointerType(varobj.type);
                 const hasChildren =
-                    args.context === 'variables' && Number(varobj.numchild);
+                    Number(varobj.numchild) > 0 &&
+                    (args.context === 'variables' ||
+                        (args.context === 'watch' && !isArray && !isPointer));
                 const result = hasChildren
                     ? await this.getChildElements(varobj, frameHandle)
                     : expressionDisplayFormat !== 'natural'
@@ -2879,22 +2899,54 @@ export abstract class GDBDebugSessionBase extends LoggingDebugSession {
             };
             const childVariables: DebugProtocol.Variable[] =
                 await this.handleVariableRequestObject(objRef);
-            const value = arrayChildRegex.test(varobj.type)
-                ? childVariables.map<string | number | boolean>((child) =>
-                      this.convertValue(child)
-                  )
-                : childVariables.reduce<
-                      Record<string, string | number | boolean>
-                  >(
-                      (accum, child) => (
-                          (accum[child.name] = this.convertValue(child)),
-                          accum
-                      ),
-                      {}
-                  );
+            const value = await this.getChildValues(
+                childVariables,
+                arrayRegex.test(varobj.type)
+            );
             return JSON.stringify(value, null, 2);
         }
         return varobj.value;
+    }
+
+    protected async getChildValues(
+        children: DebugProtocol.Variable[],
+        isArray: boolean
+    ): Promise<unknown> {
+        const values: Array<{ name: string; value: unknown }> = [];
+        for (const child of children) {
+            let value: unknown = this.convertValue(child);
+            const childType = String(child.type);
+            const childIsArray = arrayRegex.test(childType);
+            if (
+                child.variablesReference > 0 &&
+                (child.value === '{...}' || childIsArray)
+            ) {
+                const childRef = this.variableHandles.get(
+                    child.variablesReference
+                );
+                if (childRef && childRef.type === 'object') {
+                    const nestedChildren =
+                        await this.handleVariableRequestObject(childRef);
+                    if (nestedChildren.length > 0) {
+                        value = await this.getChildValues(
+                            nestedChildren,
+                            childIsArray
+                        );
+                    }
+                }
+            }
+            values.push({ name: child.name, value });
+        }
+        if (isArray) {
+            return values.map(({ value }) => value);
+        }
+        return values.reduce<Record<string, unknown>>(
+            (result, { name, value }) => {
+                result[name] = value;
+                return result;
+            },
+            {}
+        );
     }
 
     protected convertValue(variable: DebugProtocol.Variable) {
@@ -2902,12 +2954,26 @@ export abstract class GDBDebugSessionBase extends LoggingDebugSession {
         const varType = String(variable.type);
         if (cNumberTypeRegex.test(varType)) {
             if (numberRegex.test(varValue)) {
-                return Number(varValue);
+                const numericValue = Number(varValue);
+                if (
+                    integerRegex.test(varValue) &&
+                    !Number.isSafeInteger(numericValue)
+                ) {
+                    return String(varValue);
+                }
+                return numericValue;
             } else {
                 // probably a string/other representation
                 return String(varValue);
             }
         } else if (cBoolRegex.test(varType)) {
+            const normalizedValue = varValue.trim().toLowerCase();
+            if (normalizedValue === 'true') {
+                return true;
+            }
+            if (normalizedValue === 'false') {
+                return false;
+            }
             return Boolean(varValue);
         } else {
             return varValue;

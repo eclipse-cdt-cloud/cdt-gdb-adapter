@@ -504,7 +504,14 @@ describe('evaluate request global variables', function () {
             expression: 's1.m',
             frameId: scope.frame.id,
         });
-        expect(watchResParent.body.result).to.endWith('{...}');
+        const parentValue = JSON.parse(watchResParent.body.result);
+        expect(parentValue.m).to.equal(10);
+        expect(parentValue.n).to.be.a('number');
+        expect(parentValue.child).to.deep.equal({ x: 4, y: 5 });
+        expect(parentValue.children).to.deep.equal([
+            { x: 6, y: 7 },
+            { x: 8, y: 9 },
+        ]);
         expect(watchResChild.body.result).to.equal('10');
 
         // Set global variable using setExpressionRequest
