@@ -3,8 +3,11 @@ node_modules
 /.vscode/ipch/
 /build/
 /dist/
+/extension/dist/
 /test-reports/
+/test-logs/
 *.tgz
+*.vsix
 yarn-error.log
 coverage/
 .nyc_output/

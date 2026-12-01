@@ -22,7 +22,7 @@ import {
 import { DebugProtocol } from '@vscode/debugprotocol';
 import { Runnable } from 'mocha';
 import { expect, use } from 'chai';
-import * as chaistring from 'chai-string';
+import chaistring from 'chai-string';
 use(chaistring);
 
 const gdbtargetAdapter = 'debugTargetAdapter.js';

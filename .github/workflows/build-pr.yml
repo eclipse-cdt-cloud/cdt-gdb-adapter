@@ -30,15 +30,33 @@ jobs:
         run: |
           sudo sysctl kernel.yama.ptrace_scope=0
       - name: Build
-        run: yarn
+        run: |
+          npm ci
+          npm run check:packages
+          npm run build
       - name: Verify code formatting is valid
         run: |
-          yarn format-check
-          yarn lint
+          npm run format-check
+          npm run lint
       - name: Build Test Programs
         run: make -C src/integration-tests/test-programs
       - name: Test
-        run: yarn test-ci
+        run: |
+          npm run test:packages
+          npm run test-ci
+      - name: Package adapter
+        run: npm run pack:adapter
+      - name: Package extension
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          npm run vsce:package -- "${VERSION}-pr${PR_NUMBER}.${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}" --no-update-package-json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix-package
+          path: ./*.vsix
+          if-no-files-found: error
       - name: Log file artifacts
         uses: actions/upload-artifact@v4
         if: success() || failure()
@@ -77,14 +95,17 @@ jobs:
           gdbserver --version
           make --version
       - name: Build
-        run: yarn
+        run: |
+          npm ci
+          npm run check:packages
+          npm run build
       - name: Build Test Programs
         run: make -C src/integration-tests/test-programs
       - name: Use special Mocha settings on Windows tests
         run: |
           Copy -path .mocharc-windows-ci.json -destination .mocharc.json -verbose
       - name: Test
-        run: yarn test-ci
+        run: npm run test-ci
       - name: Log file artifacts
         uses: actions/upload-artifact@v4
         if: success() || failure()
