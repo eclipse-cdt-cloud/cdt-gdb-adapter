@@ -1198,6 +1198,22 @@ export abstract class GDBDebugSessionBase extends LoggingDebugSession {
         }
 
         await this.pauseIfNeeded();
+        try {
+            await this.updateInstructionBreakpoints(response, args);
+        } catch (err) {
+            this.sendErrorResponse(
+                response,
+                1,
+                err instanceof Error ? err.message : String(err)
+            );
+        }
+        await this.continueIfNeeded();
+    }
+
+    private async updateInstructionBreakpoints(
+        response: DebugProtocol.SetInstructionBreakpointsResponse,
+        args: DebugProtocol.SetInstructionBreakpointsArguments
+    ): Promise<void> {
         // Get a list of existing instruction breakpoints
         const existingInstBreakpointsList =
             await this.getInstructionBreakpointList();
@@ -1258,34 +1274,52 @@ export abstract class GDBDebugSessionBase extends LoggingDebugSession {
 
         // For every breakpoint in the instruction breakpoints, adjust the location (address) to be dereferenced
         for (const bp of instBreakpointsToBeCreated) {
-            await mi.sendBreakpointInsert(this.gdb, '*' + bp);
+            const options = await this.gdb.getBreakpointOptions(
+                { locationType: 'instruction', address: bp },
+                { hardware: this.gdb.isUseHWBreakpoint() }
+            );
+            await mi.sendBreakpointInsert(this.gdb, '*' + bp, options);
         }
 
         /* Prepare response */
 
         // Get Instruction Breakpoints
         const gdbInstBps = await this.getInstructionBreakpointList();
-        // Fill in breakpoints list to be sent as a response
-        const actual: DebugProtocol.Breakpoint[] = gdbInstBps.map((bp) => {
-            const responseBp: DebugProtocol.Breakpoint = {
-                verified: bp.enabled === 'y',
-                id: parseInt(bp.number, 10),
-                line: bp['line'] ? parseInt(bp['line'], 10) : undefined,
-                source: {
-                    path: bp.fullname,
-                    name: bp.file,
-                },
-                instructionReference: bp['original-location']?.slice(1),
-            };
-            return responseBp;
-        });
+        // Keep the response aligned with the order of the requested breakpoints.
+        const actual: DebugProtocol.Breakpoint[] =
+            vscodeBreakpointsListFinal.map((address) => {
+                const bp = gdbInstBps.find((breakpoint) => {
+                    const breakpointAddress =
+                        breakpoint['original-location']?.slice(1);
+                    return (
+                        breakpointAddress !== undefined &&
+                        BigInt(breakpointAddress) === BigInt(address)
+                    );
+                });
+                if (!bp) {
+                    return {
+                        verified: false,
+                        instructionReference: address,
+                    };
+                }
+                return {
+                    verified: bp.enabled === 'y',
+                    id: parseInt(bp.number, 10),
+                    line: bp['line'] ? parseInt(bp['line'], 10) : undefined,
+                    source: {
+                        path: bp.fullname,
+                        name: bp.file,
+                    },
+                    instructionReference:
+                        bp['original-location']?.slice(1) ?? address,
+                };
+            });
 
         response.body = {
             breakpoints: actual,
         };
         // Send response
         this.sendResponse(response);
-        await this.continueIfNeeded();
     }
 
     protected async setBreakPointsRequest(
