@@ -1623,10 +1623,27 @@ export abstract class GDBDebugSessionBase extends LoggingDebugSession {
 
         try {
             const result = await mi.sendBreakList(this.gdb);
-            const gdbbps = result.BreakpointTable.body.filter((gdbbp) => {
+            const allBps = result.BreakpointTable.body;
+            const gdbbps = allBps.filter((gdbbp) => {
                 // Only function breakpoints
                 return this.functionBreakpoints.indexOf(gdbbp.number) > -1;
             });
+
+            // With the default MI2 interpreter, GDB lists a multi-location
+            // breakpoint's locations as sibling entries (e.g. "1.1", "1.2")
+            // after the parent ("1"). Group those siblings by their parent
+            // number so they can be passed to createActual as child locations.
+            const childrenByParent = new Map<string, mi.MIBreakpointInfo[]>();
+            for (const gdbbp of allBps) {
+                const dot = gdbbp.number.indexOf('.');
+                if (dot === -1) {
+                    continue;
+                }
+                const parentNumber = gdbbp.number.slice(0, dot);
+                const siblings = childrenByParent.get(parentNumber) ?? [];
+                siblings.push(gdbbp);
+                childrenByParent.set(parentNumber, siblings);
+            }
 
             const { resolved, deletes } = this.resolveBreakpoints(
                 args.breakpoints,
@@ -1661,18 +1678,60 @@ export abstract class GDBDebugSessionBase extends LoggingDebugSession {
             }
 
             const createActual = (
-                breakpoint: mi.MIBreakpointInfo
-            ): DebugProtocol.Breakpoint => ({
-                id: parseInt(breakpoint.number, 10),
-                verified: true,
-            });
+                breakpoint: mi.MIBreakpointInfo,
+                children?: mi.MIBreakpointInfo[]
+            ): DebugProtocol.Breakpoint => {
+                // When a function resolves to several locations, GDB reports
+                // the breakpoint with addr="<MULTIPLE>" and no file/line on the
+                // parent entry. The location fields live on the child entries
+                // instead (returned either as the `multiple` children from
+                // -break-insert, or as `locations` on a -break-list entry), so
+                // fall back to the first resolved child location.
+                const hasOwnLocation =
+                    breakpoint.fullname || breakpoint.file || breakpoint.line;
+                // Prefer the sibling children passed in, but let an empty list
+                // fall through to the nested `locations` entries.
+                const childLocations: Array<{
+                    fullname?: string;
+                    file?: string;
+                    line?: string;
+                }> =
+                    children && children.length > 0
+                        ? children
+                        : (breakpoint.locations ?? []);
+                const location = hasOwnLocation
+                    ? breakpoint
+                    : childLocations.find(
+                          (loc) => loc.fullname || loc.file || loc.line
+                      );
+
+                const fullname = location?.fullname;
+                const file = location?.file;
+                const line = location?.line;
+
+                return {
+                    id: parseInt(breakpoint.number, 10),
+                    verified: true,
+                    source: fullname
+                        ? new Source(path.basename(fullname), fullname)
+                        : file
+                          ? new Source(path.basename(file), file)
+                          : undefined,
+                    line: line ? parseInt(line, 10) : undefined,
+                };
+            };
 
             const actual: DebugProtocol.Breakpoint[] = [];
             // const actual = existing.map((bp) => createActual(bp.gdbbp));
 
             for (const bp of resolved) {
                 if (bp.gdbbp) {
-                    actual.push(createActual(bp.gdbbp));
+                    actual.push(
+                        createActual(
+                            bp.gdbbp,
+                            childrenByParent.get(bp.gdbbp.number)
+                        )
+                    );
                     continue;
                 }
 
@@ -1692,7 +1751,7 @@ export abstract class GDBDebugSessionBase extends LoggingDebugSession {
                         options
                     );
                     this.functionBreakpoints.push(gdbbp.bkpt.number);
-                    actual.push(createActual(gdbbp.bkpt));
+                    actual.push(createActual(gdbbp.bkpt, gdbbp.multiple));
                 } catch (err) {
                     actual.push({
                         verified: false,
