@@ -57,6 +57,7 @@ describe('doEvaluateRequest - MI var deletion single-owner invariant', function 
         addVar: sinon.SinonStub;
         removeVar: sinon.SinonStub;
     };
+    let evaluateExpressionStub: sinon.SinonStub;
     let backendFactory: any;
 
     beforeEach(function () {
@@ -97,6 +98,9 @@ describe('doEvaluateRequest - MI var deletion single-owner invariant', function 
         sandbox.stub(miVar, 'sendVarCreate');
         sandbox.stub(miVar, 'sendVarUpdate');
         sandbox.stub(miVar, 'sendVarDelete');
+        evaluateExpressionStub = sandbox
+            .stub(miVar, 'sendVarEvaluateExpression')
+            .resolves({ value: 'eval-value' });
 
         /*
          * Simulate the REAL contract:
@@ -239,5 +243,30 @@ describe('doEvaluateRequest - MI var deletion single-owner invariant', function 
             (miVar.sendVarDelete as sinon.SinonStub).callCount,
             'MI var delete must not occur when creating new variables'
         ).to.equal(0);
+    });
+
+    it('uses var-evaluate-expression for natural-format watch evaluation instead of cached value', async function () {
+        varManager.getVar.returns({
+            varname: 'v1',
+            numchild: '0',
+            type: 'int',
+            value: 'stale-value',
+        });
+
+        (miVar.sendVarUpdate as sinon.SinonStub).resolves({
+            changelist: [],
+        });
+
+        const response = makeEvaluateResponse();
+        const args: DebugProtocol.EvaluateArguments = {
+            expression: 'global_int',
+            frameId: 333,
+            context: 'hover',
+        };
+
+        await session.callDoEvaluateRequest(response, args, false);
+
+        expect(evaluateExpressionStub.calledOnce).to.equal(true);
+        expect(response.body.result).to.equal('eval-value');
     });
 });

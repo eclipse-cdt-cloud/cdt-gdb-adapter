@@ -2832,15 +2832,16 @@ export abstract class GDBDebugSessionBase extends LoggingDebugSession {
                     args.context === 'variables' && Number(varobj.numchild);
                 const result = hasChildren
                     ? await this.getChildElements(varobj, frameHandle)
-                    : expressionDisplayFormat !== 'natural'
-                      ? (
-                            await mi.sendVarEvaluateExpression(gdb, {
-                                varname: varobj.varname,
-                                format: expressionDisplayFormat,
-                                frameRef,
-                            })
-                        ).value
-                      : varobj.value;
+                    : (
+                          await mi.sendVarEvaluateExpression(gdb, {
+                              varname: varobj.varname,
+                              format:
+                                  expressionDisplayFormat !== 'natural'
+                                      ? expressionDisplayFormat
+                                      : undefined,
+                              frameRef,
+                          })
+                      ).value;
                 const variablesReference =
                     parseInt(varobj.numchild, 10) > 0
                         ? this.variableHandles.create({
