@@ -2830,18 +2830,23 @@ export abstract class GDBDebugSessionBase extends LoggingDebugSession {
                 const frameHandle = args.frameId ?? -1;
                 const hasChildren =
                     args.context === 'variables' && Number(varobj.numchild);
+                const useVarEvaluateExpression =
+                    args.context === 'hover' ||
+                    expressionDisplayFormat !== 'natural';
                 const result = hasChildren
                     ? await this.getChildElements(varobj, frameHandle)
-                    : (
-                          await mi.sendVarEvaluateExpression(gdb, {
-                              varname: varobj.varname,
-                              format:
-                                  expressionDisplayFormat !== 'natural'
-                                      ? expressionDisplayFormat
-                                      : undefined,
-                              frameRef,
-                          })
-                      ).value;
+                    : useVarEvaluateExpression
+                      ? (
+                            await mi.sendVarEvaluateExpression(gdb, {
+                                varname: varobj.varname,
+                                format:
+                                    expressionDisplayFormat !== 'natural'
+                                        ? expressionDisplayFormat
+                                        : undefined,
+                                frameRef,
+                            })
+                        ).value
+                      : varobj.value;
                 const variablesReference =
                     parseInt(varobj.numchild, 10) > 0
                         ? this.variableHandles.create({

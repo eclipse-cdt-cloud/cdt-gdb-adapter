@@ -269,4 +269,29 @@ describe('doEvaluateRequest - MI var deletion single-owner invariant', function 
         expect(evaluateExpressionStub.calledOnce).to.equal(true);
         expect(response.body.result).to.equal('eval-value');
     });
+
+    it('uses cached value for natural-format repl evaluation', async function () {
+        varManager.getVar.returns({
+            varname: 'v1',
+            numchild: '0',
+            type: 'int',
+            value: 'cached-value',
+        });
+
+        (miVar.sendVarUpdate as sinon.SinonStub).resolves({
+            changelist: [],
+        });
+
+        const response = makeEvaluateResponse();
+        const args: DebugProtocol.EvaluateArguments = {
+            expression: 'global_int',
+            frameId: 333,
+            context: 'repl',
+        };
+
+        await session.callDoEvaluateRequest(response, args, false);
+
+        expect(evaluateExpressionStub.called).to.equal(false);
+        expect(response.body.result).to.equal('cached-value');
+    });
 });
