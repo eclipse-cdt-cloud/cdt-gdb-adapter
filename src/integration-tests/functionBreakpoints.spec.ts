@@ -84,6 +84,24 @@ describe('function breakpoints', async function () {
         await dc.assertStoppedLocation('function breakpoint', { line: 14 });
     });
 
+    it('returns source and line for a resolved function breakpoint', async () => {
+        const bpResp = await dc.setFunctionBreakpointsRequest({
+            breakpoints: [
+                {
+                    name: 'main',
+                },
+            ],
+        });
+        expect(bpResp.body.breakpoints.length).eq(1);
+        const bp = bpResp.body.breakpoints[0];
+        expect(bp.verified).eq(true);
+        expect(bp.line).eq(14);
+        const source = bp.source;
+        expect(source).not.eq(undefined);
+        expect(source?.name).eq('functions.c');
+        expect(source?.path).match(/functions.c$/);
+    });
+
     it('hits the sub function breakpoint', async () => {
         await dc.setFunctionBreakpointsRequest({
             breakpoints: [
@@ -140,13 +158,23 @@ describe('function breakpoints', async function () {
     });
 
     it('handles <MULTIPLE> responses (e.g. multiple static functions with same name)', async () => {
-        await dc.setFunctionBreakpointsRequest({
+        const bpResp = await dc.setFunctionBreakpointsRequest({
             breakpoints: [
                 {
                     name: 'staticfunc1',
                 },
             ],
         });
+        // Even when a function resolves to several locations (addr="<MULTIPLE>"),
+        // the breakpoint should report the first resolved source and line so
+        // the IDE can place the gutter glyph.
+        expect(bpResp.body.breakpoints.length).eq(1);
+        const bp = bpResp.body.breakpoints[0];
+        expect(bp.verified).eq(true);
+        expect(bp.line).eq(3);
+        expect(bp.source).not.eq(undefined);
+        expect(bp.source?.name).eq('functions.c');
+        expect(bp.source?.path).match(/functions.c$/);
         await dc.configurationDoneRequest();
         await dc.assertStoppedLocation('function breakpoint', {
             line: 3,
