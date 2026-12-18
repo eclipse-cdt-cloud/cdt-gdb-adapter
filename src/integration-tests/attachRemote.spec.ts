@@ -66,7 +66,12 @@ describe('attach remote', function () {
     });
 
     afterEach(async function () {
-        await gdbserver.kill();
+        if (gdbserver.exitCode === null && gdbserver.signalCode === null) {
+            await new Promise<void>((resolve) => {
+                gdbserver.once('exit', () => resolve());
+                gdbserver.kill();
+            });
+        }
         await dc.stop();
     });
 
