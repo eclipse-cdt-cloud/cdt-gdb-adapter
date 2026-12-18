@@ -267,14 +267,8 @@ describe('instruction breakpoint pause handling', function () {
             canRequestProceed: () => boolean;
             pauseIfNeeded: () => Promise<void>;
             continueIfNeeded: () => Promise<void>;
-            sendErrorResponse: (
-                response: DebugProtocol.Response,
-                code: number,
-                message: string
-            ) => void;
         };
         let resumeCount = 0;
-        let errorMessage: string | undefined;
         s.gdb = gdb;
         s.pauseCount = 0;
         s.canRequestProceed = () => true;
@@ -285,21 +279,22 @@ describe('instruction breakpoint pause handling', function () {
             s.pauseCount--;
             resumeCount++;
         };
-        s.sendErrorResponse = (_response, _code, message) => {
-            errorMessage = message;
-        };
+        const response = {
+            body: {},
+        } as DebugProtocol.SetInstructionBreakpointsResponse;
+        await session.callDoSetInstructionBreakpointsRequest(response, {
+            breakpoints: [
+                { instructionReference: '0x1000' },
+                { instructionReference: '0x2000' },
+            ],
+        });
 
-        await session.callDoSetInstructionBreakpointsRequest(
-            { body: {} } as DebugProtocol.SetInstructionBreakpointsResponse,
-            {
-                breakpoints: [
-                    { instructionReference: '0x1000' },
-                    { instructionReference: '0x2000' },
-                ],
-            }
-        );
-
-        expect(errorMessage).to.equal(optionsError.message);
+        expect(response.body?.breakpoints?.[0].verified).to.equal(true);
+        expect(response.body?.breakpoints?.[1]).to.include({
+            verified: false,
+            instructionReference: '0x2000',
+            message: optionsError.message,
+        });
         expect(s.pauseCount).to.equal(0);
         expect(resumeCount).to.equal(1);
         expect(existingBreakpoints).to.have.lengthOf(1);

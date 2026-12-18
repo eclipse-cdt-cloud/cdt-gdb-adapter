@@ -1272,13 +1272,23 @@ export abstract class GDBDebugSessionBase extends LoggingDebugSession {
             (bp) => !existingInstBreakpointsSet.has(BigInt(bp))
         );
 
+        // Keep errors for instruction breakpoints that could not be created.
+        const instructionBreakpointErrors = new Map<string, string>();
+
         // For every breakpoint in the instruction breakpoints, adjust the location (address) to be dereferenced
         for (const bp of instBreakpointsToBeCreated) {
-            const options = await this.gdb.getBreakpointOptions(
-                { locationType: 'instruction', address: bp },
-                { hardware: this.gdb.isUseHWBreakpoint() }
-            );
-            await mi.sendBreakpointInsert(this.gdb, '*' + bp, options);
+            try {
+                const options = await this.gdb.getBreakpointOptions(
+                    { locationType: 'instruction', address: bp },
+                    { hardware: this.gdb.isUseHWBreakpoint() }
+                );
+                await mi.sendBreakpointInsert(this.gdb, '*' + bp, options);
+            } catch (err) {
+                instructionBreakpointErrors.set(
+                    bp,
+                    err instanceof Error ? err.message : String(err)
+                );
+            }
         }
 
         /* Prepare response */
@@ -1296,10 +1306,12 @@ export abstract class GDBDebugSessionBase extends LoggingDebugSession {
                         BigInt(breakpointAddress) === BigInt(address)
                     );
                 });
-                if (!bp) {
+                const error = instructionBreakpointErrors.get(address);
+                if (error || !bp) {
                     return {
                         verified: false,
                         instructionReference: address,
+                        message: error,
                     };
                 }
                 return {
